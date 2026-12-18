@@ -101,7 +101,7 @@ body { overflow-x: hidden; }
 .node circle.base { stroke: #8a6a2c; stroke-width: 3.5; }
 .node.prot circle.ring { fill: none; stroke: #5b8fd9; stroke-width: 6; }
 .node.closed { opacity: .35; }
-.node text.lbl { font-size: 25px; fill: #f4ecd8; text-anchor: middle; font-weight: 500; paint-order: stroke; stroke: #1b2030; stroke-width: 5px; }
+.node text.lbl { font-size: 28px; fill: #fffaf0; text-anchor: middle; font-weight: 700; paint-order: stroke; stroke: #11151f; stroke-width: 7px; letter-spacing: .01em; }
 .node text.ico { font-size: 20px; text-anchor: middle; dominant-baseline: central; }
 .node.reach circle.ring { stroke: #7dffa6; stroke-width: 7; fill: rgba(125,255,166,.18); }
 .node.reach circle.base { stroke: #2f9a55; }
@@ -273,4 +273,41 @@ button.danger { background: var(--danger); border-color: var(--danger); color: #
 @media (prefers-reduced-motion: no-preference) {
   .infobtn.nudge { animation: nudge 1.6s ease-in-out infinite; }
   @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(217,164,65,.6); } 50% { box-shadow: 0 0 0 12px rgba(217,164,65,0); } }
+}
+
+/* ---------- design pass: phone tray, start bar ---------- */
+.actsleft { flex-basis: 100%; }
+@media (min-width: 980px) {
+  .tray { display: contents; }
+  .sidecol > .tray > .banner { order: 1; }
+  .sidecol > #cardPanel { order: 2; }
+  .sidecol > .tray > .hand { order: 3; }
+  .sidecol > .tray > .actions { order: 4; }
+  .sidecol > #mine { order: 5; } .sidecol > #tracks { order: 6; } .sidecol > #players { order: 7; }
+}
+@media (max-width: 979px) {
+  /* Hand, actions and the turn line stay on screen while you look at the map */
+  .tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; gap: .35rem;
+    padding: .45rem .6rem calc(.5rem + env(safe-area-inset-bottom, 0));
+    background: rgba(30, 36, 51, .97); border-top: 1px solid #4a5573; box-shadow: 0 -8px 24px rgba(0, 0, 0, .5); }
+  .sidecol { padding-bottom: 16rem; }
+  .tray .banner { padding: .35em .6em; font-size: .9rem; line-height: 1.3; }
+  .tray .hand { gap: 0; padding: .45rem 0 .15rem; }
+  .tray .card { flex: 0 0 100px; min-height: 112px; padding: 0 .45rem .4rem; }
+  .tray .card + .card { margin-left: -12px; }
+  .tray .card .chead { margin: 0 -.45rem; padding: .35rem .45rem .3rem; }
+  .tray .card .nm { font-size: .9rem; }
+  .tray .card .medal { min-width: 26px; height: 26px; font-size: .78rem; }
+  .tray .card .art { font-size: 1.35rem; }
+  .tray .card:not(.sel) .tx, .tray .card:not(.sel) .dsc { display: none; }
+  .tray .card.sel { flex-basis: 200px; z-index: 2; transform: translateY(-4px); }
+  .tray .actions { flex-wrap: nowrap; align-items: center; gap: .4rem; }
+  .tray .actions .actsleft { flex: 0 1 auto; line-height: 1.15; }
+  .tray .actions button { flex: 1 1 0; min-height: 42px; padding: .35em .5em; }
+  body.ingame .toast { bottom: calc(15rem + env(safe-area-inset-bottom, 0)); }
+  /* Start game stays reachable at the bottom of the lobby */
+  .startbar { position: sticky; bottom: 0; z-index: 3; margin: 0 -1.2rem; padding: .6rem 1.2rem calc(.8rem + env(safe-area-inset-bottom, 0));
+    background: linear-gradient(180deg, rgba(42, 50, 70, .85), var(--stone) 30%); }
+  .startbar p { margin: 0 0 .4rem; }
+  .startbar button { width: 100%; }
 }

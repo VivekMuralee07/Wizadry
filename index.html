@@ -24,14 +24,13 @@
   </div>
   <div class="panel narrow">
     <label for="name">Your name</label>
-    <input id="name" maxlength="16" placeholder="e.g. Vivek" autocomplete="nickname">
-    <button id="createBtn" class="primary">Create a room</button>
-    <button id="quickBtn" class="hollow">Play vs bots</button>
+    <input id="name" maxlength="16" placeholder="Your name" autocomplete="nickname">
+    <button id="quickBtn" class="primary">Play vs bots</button>
+    <button id="createBtn">Create a room with friends</button>
     <div class="joinrow">
-      <input id="codeIn" maxlength="4" placeholder="Code" autocapitalize="characters">
+      <input id="codeIn" maxlength="4" placeholder="Room code" aria-label="Room code" autocapitalize="characters">
       <button id="joinBtn">Join</button>
     </div>
-    <button id="tutBtn">▶ Watch the tutorial</button>
     <button class="link" data-open="rules">Read the full rules</button>
   </div>
 </section>
@@ -53,8 +52,10 @@
       <div class="row"><button data-addbot="easy">+ Easy</button><button data-addbot="medium">+ Medium</button><button data-addbot="hard">+ Hard</button></div>
       <p class="muted small">Easy plays loosely, Medium plans each move, Hard looks ahead and blocks your key spaces. Tap a side chip above to swap seats with a bot.</p>
     </div>
-    <p id="startHint" class="muted small"></p>
-    <button id="startBtn" class="primary">Start game</button>
+    <div class="startbar">
+      <p id="startHint" class="muted small"></p>
+      <button id="startBtn" class="primary">Start game</button>
+    </div>
     <button id="leaveBtn" class="link">Leave room</button>
     <button class="link" data-open="rules">How to play</button>
   </div>
@@ -79,10 +80,12 @@
       </div>
     </div>
     <div class="sidecol">
-      <div id="banner" class="banner"></div>
       <div id="cardPanel"></div>
-      <div id="hand" class="hand"></div>
-      <div id="actions" class="actions"></div>
+      <div class="tray" id="tray">
+        <div id="banner" class="banner"></div>
+        <div id="hand" class="hand"></div>
+        <div id="actions" class="actions"></div>
+      </div>
       <div id="mine" class="mine"></div>
       <div id="tracks"></div>
       <div id="players"></div>

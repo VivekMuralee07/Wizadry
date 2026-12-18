@@ -123,7 +123,11 @@ io.on('connection', socket => {
     rooms[r.code] = r;
     const p = { id: pid, name: String(name || 'Warden').slice(0, 16), role: quick ? 'house' : 'shadow', house: quick ? 'ember' : null };
     r.players.push(p);
-    if (quick) addBot(r, 'medium', true);
+    if (quick) {
+      addBot(r, 'medium', true);
+      // "Play vs bots" goes straight into a game instead of stopping in the lobby
+      try { r.game = G.createGame(r.players.map(x => ({ id: x.id, name: x.name, role: x.role, house: x.house }))); } catch (e) { r.game = null; }
+    }
     attach(r, p);
   });
 

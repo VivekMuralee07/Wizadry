@@ -10,7 +10,7 @@ const store = {
 
 let pid = store.get('wt_pid');
 if (!pid) { pid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('wt_pid', pid); }
-$('#name').value = store.get('wt_name') || '';
+$('#name').value = store.get('wt_name') || ('Warden ' + (1000 + Math.floor(Math.random() * 9000)));
 
 const socket = io();
 let lobby = null, S = null, lastTurnSeat = null;
@@ -60,15 +60,21 @@ function beep() {
 
 // ---------- home / room ----------
 function myName() { const n = $('#name').value.trim() || 'Warden'; store.set('wt_name', n); return n; }
-$('#createBtn').onclick = () => socket.emit('create', { name: myName(), pid });
-$('#quickBtn').onclick = () => socket.emit('create', { name: myName(), pid, quick: true });
+function busy(btn, label) {
+  if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+  btn.disabled = true; btn.textContent = label;
+  clearTimeout(btn._busy); btn._busy = setTimeout(() => unbusy(btn), 8000);
+}
+function unbusy(btn) { clearTimeout(btn._busy); btn._busy = null; if (btn.dataset.label) btn.textContent = btn.dataset.label; btn.disabled = false; }
+$('#createBtn').onclick = () => { busy($('#createBtn'), 'Creating room…'); socket.emit('create', { name: myName(), pid }); };
+$('#quickBtn').onclick = () => { busy($('#quickBtn'), 'Dealing the cards…'); socket.emit('create', { name: myName(), pid, quick: true }); };
 $('#muteBtn').onclick = () => { muted = !muted; store.set('wt_mute', muted ? '1' : '0'); $('#muteBtn').textContent = muted ? '🔇' : '🔊'; };
 $('#joinBtn').onclick = () => {
   const code = $('#codeIn').value.trim().toUpperCase();
   if (code.length !== 4) return toast('Room codes have 4 letters.');
   socket.emit('join', { code, name: myName(), pid }, r => r && r.err && toast(r.err));
 };
-$('#startBtn').onclick = () => socket.emit('start', r => r && r.err && toast(r.err));
+$('#startBtn').onclick = () => { busy($('#startBtn'), 'Starting…'); socket.emit('start', r => { if (r && r.err) { unbusy($('#startBtn')); toast(r.err); } }); };
 $('#leaveBtn').onclick = () => { socket.emit('leave'); store.del('wt_room'); lobby = null; S = null; show('home'); };
 $('#shareBtn').onclick = async () => {
   const text = `Join my Wardens of Thornhold game! Room code: ${lobby.code}`;
@@ -82,13 +88,17 @@ document.addEventListener('click', e => {
 });
 function openTutorial() { closeModal(); store.set('wt_seenTut', '1'); $('#infoBtn').classList.remove('nudge'); window.TUTORIAL.open(0); }
 $('#infoBtn').onclick = openTutorial;
-$('#tutBtn').onclick = openTutorial;
 if (!store.get('wt_seenTut')) $('#infoBtn').classList.add('nudge');
 $('#exitBtn').onclick = () => openModal('exit');
 function exitGame() { closeModal(); socket.emit('leave'); store.del('wt_room'); lobby = null; S = null; boardBuilt = false; prevLog = null; show('home'); }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && ui.modal !== 'prompt') closeModal(); });
 
-function show(id) { ['home', 'room', 'game'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id)); }
+function show(id) {
+  ['home', 'room', 'game'].forEach(s => $('#' + s).classList.toggle('hidden', s !== id));
+  document.body.classList.toggle('ingame', id === 'game');
+  if (id !== 'home') ['createBtn', 'quickBtn'].forEach(b => unbusy($('#' + b)));
+  if (id !== 'room') unbusy($('#startBtn'));
+}
 
 function renderRoom() {
   show('room');
@@ -115,7 +125,7 @@ function renderRoom() {
   const ready = hasShadow && houses >= 1;
   const isHost = lobby.host === pid;
   $('#startBtn').classList.toggle('hidden', !isHost);
-  $('#startBtn').disabled = !ready;
+  if (!$('#startBtn')._busy) $('#startBtn').disabled = !ready;
   $('#startHint').textContent = !ready ? 'You need one Hollow player and at least one Warden. Share the code with friends.' :
     isHost ? 'Everyone ready? Start when your friends have joined.' : 'Waiting for the host to start.';
 }
@@ -311,7 +321,7 @@ function renderBoard() {
       <circle cx="${n.x}" cy="${n.y}" r="25" fill="none" stroke="#7a5a28" stroke-opacity=".45" stroke-width="2"/>
       <text class="ico" x="${n.x}" y="${n.y}">${icons.slice(0, 2).join('')}</text>
       ${S.shields[k] ? `<g transform="translate(${n.x - 40} ${n.y - 44})"><path d="M14 0 L28 5 L26 20 L14 30 L2 20 L0 5Z" fill="#d9a441" stroke="#5a3d10" stroke-width="2"/><text x="14" y="16" font-size="13" text-anchor="middle" dominant-baseline="central">${S.shields[k] === 'lens' ? '🔍' : '⭕'}</text></g>` : ''}
-      <text class="lbl" x="${n.x}" y="${above ? n.y - 52 : n.y + 56}">${esc(n.name)}</text>
+      <text class="lbl" x="${n.x}" y="${above ? n.y - 54 : n.y + 60}">${esc(n.name)}</text>
       ${reach[k] ? `<circle cx="${n.x + 30}" cy="${n.y - 30}" r="14" fill="#1f6b3a" stroke="#c9ffd9" stroke-width="2"/><text class="cost" x="${n.x + 30}" y="${n.y - 30}">${reach[k].cost}</text>` : ''}
     </g>`;
   }
@@ -571,7 +581,7 @@ function renderActions() {
   const el = $('#actions');
   if (!myTurn()) { el.innerHTML = ''; return; }
   const p = me(); const t = S.turn;
-  let h = `<span class="muted small" style="flex-basis:100%">Main actions left: ${t.main}</span>`;
+  let h = `<span class="actsleft muted small"><b>${t.main}</b> main action${t.main === 1 ? '' : 's'} left</span>`;
   if (p.role === 'house') h += `<button id="aLearn" ${t.main > 0 && S.hand.length ? '' : 'disabled'}>Learn</button>`;
   h += `<button id="aRep" ${t.main > 0 && !S.final ? '' : 'disabled'}>Replenish</button>`;
   h += `<button id="aEnd" class="primary" ${t.took || (S.final && !S.hand.length) ? '' : 'disabled'}>End turn</button>`;
@@ -601,7 +611,7 @@ function renderMine() {
     el.innerHTML = `<h3 style="margin-top:0">Your Hollow forces</h3>
       <div class="small">Pawns on the board: ${S.shadowPawns.length - pool} · in pool: ${pool} · Deck ${p.deckCount} · Discard ${p.discardCount}</div>
       <div class="small">House markers held: ${S.markers.length ? S.markers.map(seatName).map(esc).join(', ') : 'none'} (collect all to advance the path)</div>
-      <div class="small">${S.target ? `Target: <b>${esc(W.NODES[S.target].name)}</b> — get ${S.need} pawn(s) there at once.` : 'Claim all 3 Shadow tokens to reveal your target room.'}</div>`;
+      <div class="small">${S.target ? `Target: <b>${esc(W.NODES[S.target].name)}</b> — get ${S.need} pawn${S.need === 1 ? '' : 's'} there at once.` : 'Claim all 3 Shadow tokens to reveal your target room.'}</div>`;
   }
 }
 function renderTracks() {
